@@ -1,0 +1,76 @@
+const STR = {
+  en: {
+    title: '舞拳 Fist Dance',
+    tagline: 'Rock paper scissors on the beat, then point. Lose the throw and point the same way as the winner, and you take a cup.',
+    playTap: 'Play', playCam: 'Play with camera',
+    camNote: 'Camera mode reads your hand on your device. Video never leaves your browser.',
+    tempo: 'Tempo', slow: 'Slow', normal: 'Normal', fast: 'Fast',
+    timing: 'Timing', chill: 'Chill', fair: 'Fair', strict: 'Strict',
+    you: 'You', cpu: 'CPU',
+    hold: 'Shake', free: 'Free', ready: 'Ready', throw: 'Throw!', point: 'Point!',
+    tie: 'Tie', escape: 'Safe', tieNote: 'Same throw, keep going', escapeNote: 'different directions', youWinThrow: 'You won the throw', cpuWinThrow: 'CPU won the throw',
+    youCup: 'You take a cup!', cpuCup: 'CPU takes a cup!',
+    late: 'late', missed: 'missed', onTime: 'on beat',
+    youFoul: 'Off the beat. You take a cup!', bothFoul: 'Both off the beat',
+    winTitle: 'You win!', loseTitle: 'You lose!',
+    summary: (y, c, n) => `Cups: you ${y}, CPU ${c}, in ${n} throws.`,
+    again: 'Play again', share: 'Share', copied: 'Copied!', menu: 'Menu', quit: 'Quit',
+    music: 'Music',
+    howTitle: 'How to play',
+    how: [
+      'Bounce to the beat during the warm-up.',
+      'On 出 throw rock, paper or scissors.',
+      'Two beats later, on 指, point up, down, left or right.',
+      'If the throw had a winner and you both point the same way, the loser of the throw takes a cup. Otherwise the beat keeps going.',
+      'Miss the beat and you take a cup. Three cups and you are out.',
+    ],
+    keys: 'Keys: 1 2 3 or J K L to throw, arrow keys or W A S D to point.',
+    loadingCam: 'Loading hand tracking…',
+    camError: 'Could not start the camera. Check permissions, or play with taps.',
+    camHint: 'Show one hand. Point across the screen, not at the lens.',
+    paused: 'Paused because the tab was hidden.',
+    shareWin: (y, c, n) => `舞拳 Fist Dance 🕺 I beat the CPU ${c}–${y} on cups in ${n} throws ✊✋✌️👉`,
+    shareLose: (y, c, n) => `舞拳 Fist Dance 🕺 The CPU got me ${y}–${c} on cups in ${n} throws ✊✋✌️👉`,
+  },
+  zh: {
+    title: '舞拳',
+    tagline: '跟着节拍猜拳，再指方向。猜拳输了又和赢家指同一个方向，就喝一杯。',
+    playTap: '开始', playCam: '摄像头模式',
+    camNote: '摄像头模式在你的设备上识别手势，视频不会上传。',
+    tempo: '速度', slow: '慢', normal: '中', fast: '快',
+    timing: '判定', chill: '宽松', fair: '标准', strict: '严格',
+    you: '你', cpu: '电脑',
+    hold: '握手', free: '空拍', ready: '准备', throw: '出！', point: '指！',
+    tie: '平手', escape: '躲过', tieNote: '出拳一样，继续', escapeNote: '方向不同', youWinThrow: '你猜拳赢了', cpuWinThrow: '电脑猜拳赢了',
+    youCup: '你喝一杯！', cpuCup: '电脑喝一杯！',
+    late: '慢了', missed: '没出', onTime: '踩点',
+    youFoul: '没踩上拍子，你喝一杯！', bothFoul: '都没踩上拍子',
+    winTitle: '你赢了！', loseTitle: '你输了！',
+    summary: (y, c, n) => `你喝了 ${y} 杯，电脑喝了 ${c} 杯，共 ${n} 拳。`,
+    again: '再来一局', share: '分享', copied: '已复制！', menu: '菜单', quit: '退出',
+    music: '音乐',
+    howTitle: '玩法',
+    how: [
+      '热身时跟着节拍摇手。',
+      '听到「出」时出石头、剪刀或布。',
+      '两拍之后听到「指」，指上、下、左、右。',
+      '猜拳分出胜负且两人方向相同，猜拳输的人喝一杯；否则继续。',
+      '没踩上拍子也要喝一杯。喝满三杯就输了。',
+    ],
+    keys: '键盘：1 2 3 或 J K L 出拳，方向键或 W A S D 指方向。',
+    loadingCam: '正在加载手势识别…',
+    camError: '无法打开摄像头。请检查权限，或改用点击模式。',
+    camHint: '露出一只手。手指横着指，不要对着镜头。',
+    paused: '页面被隐藏，已暂停。',
+    shareWin: (y, c, n) => `舞拳 🕺 我 ${n} 拳赢了电脑，只喝了 ${y} 杯，电脑喝了 ${c} 杯 ✊✋✌️👉`,
+    shareLose: (y, c, n) => `舞拳 🕺 我被电脑灌了 ${y} 杯，电脑才喝 ${c} 杯，共 ${n} 拳 ✊✋✌️👉`,
+  },
+};
+
+let lang = (localStorage.getItem('wuquan.lang') || navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+export const getLang = () => lang;
+export function setLang(l) { lang = l; localStorage.setItem('wuquan.lang', l); }
+export const t = (key, ...args) => {
+  const v = STR[lang][key] ?? STR.en[key] ?? key;
+  return typeof v === 'function' ? v(...args) : v;
+};

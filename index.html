@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>舞拳 Fist Dance</title>
+<meta name="description" content="舞拳 Fist Dance: rock paper scissors on the beat, then point. A free, open-source party game that runs in your browser.">
+<meta property="og:title" content="舞拳 Fist Dance">
+<meta property="og:description" content="Rock paper scissors on the beat, then point. Play in your browser, no install.">
+<meta name="theme-color" content="#120b2e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✊</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <div class="tools">
+    <button id="quitBtn" class="chip" data-t="quit" hidden></button>
+    <button id="musicBtn" class="chip" aria-pressed="true">🔊</button>
+    <button id="langBtn" class="chip"></button>
+  </div>
+</header>
+
+<main id="game">
+  <section class="arena">
+    <div class="player" id="cpuCard">
+      <div class="who"><span data-t="cpu"></span><span class="cups" id="cupsCpu"></span></div>
+      <div class="hand" id="cpuHand">✊</div>
+    </div>
+    <div class="center">
+      <div class="dots" id="dots"><span>·</span><span>出</span><span>·</span><span>指</span></div>
+      <div class="call" id="call" aria-live="polite"></div>
+      <div class="note" id="note"></div>
+    </div>
+    <div class="player" id="youCard">
+      <div class="who"><span data-t="you"></span><span class="cups" id="cupsYou"></span></div>
+      <div class="hand" id="youHand">✊</div>
+      <div class="camwrap" id="camWrap" hidden>
+        <video id="cam" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <div class="live" id="live"></div>
+      </div>
+      <div class="badge" id="badge"></div>
+    </div>
+  </section>
+
+  <section class="pads" id="pads">
+    <div class="rps">
+      <button data-throw="rock" aria-label="rock">✊</button>
+      <button data-throw="paper" aria-label="paper">✋</button>
+      <button data-throw="scissors" aria-label="scissors">✌️</button>
+    </div>
+    <div class="dpad">
+      <button data-point="up" aria-label="up">👆</button>
+      <button data-point="left" aria-label="left">👈</button>
+      <button data-point="down" aria-label="down">👇</button>
+      <button data-point="right" aria-label="right">👉</button>
+    </div>
+  </section>
+  <p class="hint" id="camHint" data-t="camHint" hidden></p>
+</main>
+
+<div class="sheet" id="menu">
+  <div class="card">
+    <h2 data-t="title"></h2>
+    <p class="tagline" data-t="tagline"></p>
+    <div class="opts">
+      <div class="seg" id="tempoSeg" role="group"><span data-t="tempo"></span>
+        <button data-v="slow" data-t="slow"></button><button data-v="normal" data-t="normal"></button><button data-v="fast" data-t="fast"></button></div>
+      <div class="seg" id="timingSeg" role="group"><span data-t="timing"></span>
+        <button data-v="chill" data-t="chill"></button><button data-v="fair" data-t="fair"></button><button data-v="strict" data-t="strict"></button></div>
+    </div>
+    <div class="cta">
+      <button id="playTap" class="primary" data-t="playTap"></button>
+      <button id="playCam" class="secondary" data-t="playCam"></button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <h3 data-t="howTitle"></h3>
+    <ol id="how"></ol>
+    <p class="small" data-t="keys"></p>
+    <p class="small" data-t="camNote"></p>
+    <p class="small"><a href="https://github.com/michaelhu1/wuquan" target="_blank" rel="noopener">Open source on GitHub</a> · MIT</p>
+  </div>
+</div>
+
+<div class="sheet" id="over" hidden>
+  <div class="card center-text">
+    <h2 id="overTitle"></h2>
+    <p class="big" id="overCups"></p>
+    <p id="overSummary"></p>
+    <div class="cta">
+      <button id="againBtn" class="primary" data-t="again"></button>
+      <button id="shareBtn" class="secondary" data-t="share"></button>
+      <button id="menuBtn" class="secondary" data-t="menu"></button>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
