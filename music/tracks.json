@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "bouncer",
+    "title": "Bouncer",
+    "artist": "Of Far Different Nature",
+    "licence": "CC0 1.0",
+    "source": "https://opengameart.org/content/bouncer-0",
+    "file": "bouncer.mp3"
+  },
+  {
+    "id": "vengeance-electro",
+    "title": "Vengeance Electro",
+    "artist": "Of Far Different Nature",
+    "licence": "CC0 1.0",
+    "source": "https://opengameart.org/content/vengeance-electro",
+    "file": "vengeance-electro.mp3"
+  },
+  {
+    "id": "1-up-nightclub",
+    "title": "1-UP Nightclub",
+    "artist": "neonarkade",
+    "licence": "CC0 1.0",
+    "source": "https://opengameart.org/content/1-up-nightclub",
+    "file": "1-up-nightclub.mp3"
+  }
+]

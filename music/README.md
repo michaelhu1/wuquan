@@ -26,3 +26,13 @@ Only add music whose licence allows redistribution in an open-source project (CC
 ```
 
 `bpm` and `offset` (seconds to the first beat) are optional. If they are missing the game detects them when the track loads. Use MP3 or AAC so iPhones can play it, and keep files small.
+
+## Bundled tracks
+
+| Track | Artist | Licence | Source |
+|---|---|---|---|
+| Bouncer | Of Far Different Nature | CC0 1.0 | https://opengameart.org/content/bouncer-0 |
+| Vengeance Electro | Of Far Different Nature | CC0 1.0 | https://opengameart.org/content/vengeance-electro |
+| 1-UP Nightclub | neonarkade | CC0 1.0 | https://opengameart.org/content/1-up-nightclub |
+
+CC0 needs no credit, but we credit the artists anyway. Files were re-encoded to 128 kbps MP3 to keep the download small.

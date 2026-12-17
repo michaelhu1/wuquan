@@ -257,6 +257,7 @@ fetch(new URL('../music/tracks.json', import.meta.url)).then(r => r.ok ? r.json(
   tracks = Array.isArray(list) ? list : [];
   const saved = store('musicChoice');
   if (tracks.some(x => x.id === saved)) musicChoice = saved;
+  else if (saved !== 'synth' && tracks.length) musicChoice = tracks[0].id;      // real music by default
   renderMusicSel();
 }).catch(() => {});
 
