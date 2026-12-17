@@ -3,6 +3,7 @@ import { judgeTap, judgeFrames, judgeMotion } from './judge.js';
 import { BeatClock } from './beat.js';
 import { Music } from './music.js';
 import { t, getLang, setLang } from './i18n.js';
+import { detectBeat, playableBpm } from './bpm.js';
 
 const $ = (id) => document.getElementById(id);
 const EMOJI = { rock: '✊', paper: '✋', scissors: '✌️', up: '👆', down: '👇', left: '👈', right: '👉' };
@@ -21,6 +22,8 @@ const S = {
   cups: { you: 0, cpu: 0 }, throws: 0, cycle: null, phase: 'throw',
 };
 let ctx, music, clock, vision = null, frames = [], timers = [];
+// Music choice: 'synth', a bundled track id from music/tracks.json, or 'own' (a file from the device).
+let tracks = [], musicChoice = 'synth', ownSong = null;
 
 // ---------- text ----------
 function applyText() {
@@ -28,7 +31,16 @@ function applyText() {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   $('how').replaceChildren(...t('how').map(s => Object.assign(document.createElement('li'), { textContent: s })));
   $('langBtn').textContent = getLang() === 'zh' ? 'EN' : '中文';
-  renderCups();
+  renderCups(); renderMusicSel();
+}
+function renderMusicSel() {
+  const opt = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
+  const opts = [opt('synth', t('builtIn')), ...tracks.map(tr => opt(tr.id, `${tr.title} · ${tr.artist}`))];
+  if (ownSong) opts.push(opt('own', t('songReady', ownSong.title, Math.round(ownSong.bpm * 10) / 10)));
+  opts.push(opt('pick', t('ownSong')));
+  $('musicSel').replaceChildren(...opts);
+  $('musicSel').value = musicChoice;
+  $('tempoSeg').classList.toggle('off', musicChoice !== 'synth');   // a song sets its own tempo
 }
 function renderCups() {
   for (const [id, n] of [['cupsYou', S.cups.you], ['cupsCpu', S.cups.cpu]]) {
@@ -69,7 +81,7 @@ function roleAt(i) {
 }
 
 function onSchedule(i, audioTime, perfTime) {
-  music.scheduleBeat(i, audioTime, clock.interval);
+  if (!music.trackOn) music.scheduleBeat(i, audioTime, clock.interval);
   const role = roleAt(i);
   if (role.kind === 'throw' || role.kind === 'point') music.cue(role.kind, audioTime);
   later(() => onBeat(i, perfTime), perfTime);
@@ -192,6 +204,62 @@ function onFrame(f) {
   for (const p of f.landmarks) { g.beginPath(); g.arc(p.x * cv.width, p.y * cv.height, 4, 0, 7); g.fill(); }
 }
 
+// ---------- songs ----------
+function ensureAudio() {
+  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume();
+  music ??= new Music(ctx);
+  music.setMusicOn(S.musicOn);
+}
+/** Decode a song and find its beat, unless the manifest already gives bpm and offset. */
+async function loadSong(arrayBuffer, known = {}) {
+  const buffer = await ctx.decodeAudioData(arrayBuffer);
+  let { bpm, offset } = known;
+  if (!bpm || offset === undefined) {
+    const mono = buffer.getChannelData(0);
+    const found = detectBeat(mono, buffer.sampleRate);
+    bpm = bpm || found.bpm; offset = offset ?? found.offset;
+  }
+  return { buffer, bpm, offset };
+}
+async function currentSong() {
+  if (musicChoice === 'synth') return null;
+  if (musicChoice === 'own') return ownSong;
+  const tr = tracks.find(x => x.id === musicChoice);
+  if (!tr) return null;
+  if (!tr.song) {
+    $('status').textContent = t('loadingMusic');
+    const data = await (await fetch(new URL('../music/' + tr.file, import.meta.url))).arrayBuffer();
+    tr.song = await loadSong(data, tr);
+  }
+  return tr.song;
+}
+$('musicSel').addEventListener('change', () => {
+  const v = $('musicSel').value;
+  if (v === 'pick') { $('musicSel').value = musicChoice; $('songFile').click(); return; }
+  musicChoice = v; store('musicChoice', v === 'own' ? 'synth' : v); renderMusicSel();
+});
+$('songFile').addEventListener('change', async () => {
+  const file = $('songFile').files[0]; if (!file) return;
+  ensureAudio();
+  $('status').textContent = t('analysing');
+  $('playTap').disabled = $('playCam').disabled = true;
+  try {
+    const song = await loadSong(await file.arrayBuffer());
+    ownSong = { ...song, title: file.name.replace(/\.[^.]+$/, '').slice(0, 40) };
+    musicChoice = 'own'; $('status').textContent = '';
+  } catch (err) { console.error(err); $('status').textContent = t('songError'); }
+  $('playTap').disabled = $('playCam').disabled = false;
+  $('songFile').value = '';
+  renderMusicSel();
+});
+fetch(new URL('../music/tracks.json', import.meta.url)).then(r => r.ok ? r.json() : []).then(list => {
+  tracks = Array.isArray(list) ? list : [];
+  const saved = store('musicChoice');
+  if (tracks.some(x => x.id === saved)) musicChoice = saved;
+  renderMusicSel();
+}).catch(() => {});
+
 // ---------- flow ----------
 function resetMatch() {
   S.cups = { you: 0, cpu: 0 }; S.throws = 0; S.cycle = null; S.over = false; S.warm = FIRST_WARMUP;
@@ -200,12 +268,12 @@ function resetMatch() {
 }
 
 async function start(mode) {
-  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-  ctx.resume();
-  music ??= new Music(ctx);
-  music.setMusicOn(S.musicOn);
+  ensureAudio();
   $('playTap').disabled = $('playCam').disabled = true;
   $('status').textContent = '';
+  let song = null;
+  try { song = await currentSong(); }
+  catch (err) { console.error(err); musicChoice = 'synth'; renderMusicSel(); }   // fall back to the built-in beat
   try {
     if (mode === 'cam') {
       $('status').textContent = t('loadingCam');
@@ -228,8 +296,11 @@ async function start(mode) {
   resetMatch();
   S.playing = true; S.roundStart = 0;
   $('menu').hidden = true; $('over').hidden = true; $('quitBtn').hidden = false;
-  clock = new BeatClock(ctx, TEMPOS[S.tempo], onSchedule);
+  clock = new BeatClock(ctx, song ? playableBpm(song.bpm) : TEMPOS[S.tempo], onSchedule);
   clock.start();
+  // Beat 0 of the game is the song's first beat. The song keeps its own tempo; if that is too
+  // fast or slow to play, the game counts every second beat or twice per beat instead.
+  if (song) music.startTrack(song.buffer, clock.next, song.offset, 60 / song.bpm);
 }
 
 function gameOver(loser) {
@@ -252,7 +323,7 @@ function again() {
 
 function toMenu(message = '') {
   S.playing = false; S.over = false;
-  clock?.stop(); timers.forEach(clearTimeout); timers = [];
+  clock?.stop(); music?.stopTrack(); timers.forEach(clearTimeout); timers = [];
   vision?.stop(); vision = null;
   $('over').hidden = true; $('menu').hidden = false; $('quitBtn').hidden = true;
   $('status').textContent = message;

@@ -14,6 +14,10 @@ Rock paper scissors on the beat, then point. A free, open-source browser version
 
 You play against the CPU, either with taps and keys (`1 2 3` or `J K L` to throw, arrow keys or `W A S D` to point) or with your webcam, which reads your hand on your own device. Video never leaves the browser.
 
+## Music
+
+Pick the built-in beat, a bundled track, or any song from your own device. Your song is decoded in the browser, the game finds its tempo and locks the beat to it, and nothing is uploaded.
+
 ## Run it locally
 
 It is a static site with no build step.
@@ -34,6 +38,8 @@ The camera needs `https://` or `localhost`.
 | `js/beat.js` | Beat clock on the Web Audio clock |
 | `js/music.js` | Original hard club track synthesised live (no audio files) |
 | `js/vision.js` | Webcam hand reading with MediaPipe HandLandmarker |
+| `js/bpm.js` | Finds the tempo and first beat of any song |
+| `music/` | Bundled tracks and how to add one ([music/README.md](music/README.md)) |
 | `js/main.js` | Game flow and UI |
 | `js/i18n.js` | English and Chinese text |
 | `vendor/mediapipe/` | MediaPipe Tasks Vision 1.4.0 and the hand model (Apache-2.0), vendored so the game makes no third-party requests |

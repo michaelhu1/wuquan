@@ -15,7 +15,9 @@ const STR = {
     winTitle: 'You win!', loseTitle: 'You lose!',
     summary: (y, c, n) => `Cups: you ${y}, CPU ${c}, in ${n} throws.`,
     again: 'Play again', share: 'Share', copied: 'Copied!', menu: 'Menu', quit: 'Quit',
-    music: 'Music',
+    music: 'Music', builtIn: 'Built-in beat', ownSong: 'Choose a song from your device…',
+    loadingMusic: 'Loading music…', analysing: 'Finding the beat…', songError: 'Could not read that song. Try an MP3.',
+    songReady: (name, bpm) => `${name} · ${bpm} BPM`,
     howTitle: 'How to play',
     how: [
       'Bounce to the beat during the warm-up.',
@@ -48,7 +50,9 @@ const STR = {
     winTitle: '你赢了！', loseTitle: '你输了！',
     summary: (y, c, n) => `你喝了 ${y} 杯，电脑喝了 ${c} 杯，共 ${n} 拳。`,
     again: '再来一局', share: '分享', copied: '已复制！', menu: '菜单', quit: '退出',
-    music: '音乐',
+    music: '音乐', builtIn: '内置节拍', ownSong: '从设备选择一首歌…',
+    loadingMusic: '正在加载音乐…', analysing: '正在识别节拍…', songError: '无法读取这首歌，请换一个 MP3。',
+    songReady: (name, bpm) => `${name} · ${bpm} BPM`,
     howTitle: '玩法',
     how: [
       '热身时跟着节拍摇手。',

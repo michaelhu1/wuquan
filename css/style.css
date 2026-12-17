@@ -80,3 +80,7 @@ ol li{margin:3px 0}
 @media(max-width:759px){.rps{grid-template-columns:repeat(3,1fr)}.pads{grid-template-columns:1fr}.dpad{grid-template-columns:repeat(4,1fr);grid-template-rows:none}
   .dpad [data-point]{grid-column:auto;grid-row:auto}.dpad [data-point=left]{order:1}.dpad [data-point=up]{order:2}.dpad [data-point=down]{order:3}.dpad [data-point=right]{order:4}}
 @media(prefers-reduced-motion:reduce){.hand,.dots span{transition:none}.call.pop{animation:none}}
+.seg.music{grid-template-columns:72px 1fr}
+.seg select{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;font:inherit;width:100%;min-width:0}
+.seg select option{background:var(--panel);color:var(--ink)}
+.seg.off button{opacity:.4;pointer-events:none}

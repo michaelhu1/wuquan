@@ -30,6 +30,27 @@ export class Music {
     this.bassDrive = this._shaper(5); this.bassDrive.connect(this.bassIn);
     this.noise = this._noiseBuffer();
     this.lastLead = null;
+    this.trackBus = ctx.createGain(); this.trackBus.gain.value = 0.9; this.trackBus.connect(this.musicBus);
+    this.source = null;
+  }
+  get trackOn() { return !!this.source; }
+  /**
+   * Play a decoded song so that its first beat lands at audio time `when`.
+   * It loops over a whole number of bars, so the game's beat clock stays in phase forever.
+   */
+  startTrack(buffer, when, offset, interval) {
+    this.stopTrack();
+    const src = this.ctx.createBufferSource(); src.buffer = buffer;
+    const bars = Math.floor((buffer.duration - offset - 0.05) / (interval * 4));
+    if (bars >= 1) { src.loop = true; src.loopStart = offset; src.loopEnd = offset + bars * interval * 4; }
+    src.connect(this.trackBus);
+    src.start(when, offset);
+    this.source = src;
+  }
+  stopTrack() {
+    if (!this.source) return;
+    try { this.source.stop(); } catch { /* already stopped */ }
+    this.source.disconnect(); this.source = null;
   }
   setMusicOn(on) { this.musicBus.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.03); }
 
