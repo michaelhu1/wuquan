@@ -1,12 +1,12 @@
 import { SHAPES, DIRS, resolveCycle, beatRole } from './rules.js';
-import { judgeTap, judgeFrames } from './judge.js';
+import { judgeTap, judgeFrames, judgeMotion } from './judge.js';
 import { BeatClock } from './beat.js';
 import { Music } from './music.js';
 import { t, getLang, setLang } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const EMOJI = { rock: '✊', paper: '✋', scissors: '✌️', up: '👆', down: '👇', left: '👈', right: '👉' };
-const TEMPOS = { slow: 92, normal: 108, fast: 124 };          // beats per minute
+const TEMPOS = { slow: 100, normal: 116, fast: 130 };          // beats per minute
 const WINDOWS = { chill: 300, fair: 220, strict: 150 };       // ms after the beat that still counts
 const CUPS_TO_LOSE = 3;
 const FIRST_WARMUP = 8, NEXT_WARMUP = 4, RESULT_BEATS = 4;
@@ -18,7 +18,7 @@ const S = {
   timing: store('timing') in WINDOWS ? store('timing') : 'fair',
   musicOn: store('music') !== 'off',
   playing: false, over: false, roundStart: 0, warm: FIRST_WARMUP,
-  cups: { you: 0, cpu: 0 }, throws: 0, cycle: null,
+  cups: { you: 0, cpu: 0 }, throws: 0, cycle: null, phase: 'throw',
 };
 let ctx, music, clock, vision = null, frames = [], timers = [];
 
@@ -58,8 +58,10 @@ function setSeg(id, value) { $(id).querySelectorAll('button').forEach(b => b.cla
 const later = (fn, atPerf) => timers.push(setTimeout(fn, Math.max(0, atPerf - performance.now())));
 const camMode = () => S.mode === 'cam';
 /** The foul window, shortened at fast tempos so each beat is judged before the next one lands. */
-const effWindow = () => Math.min(WINDOWS[S.timing], clock.intervalMs - (camMode() ? 260 : 80));
-const evalDelay = () => effWindow() + (camMode() ? 220 : 40);
+const CAM_BONUS = 80;                                         // extra ms of grace for camera lag
+const effWindow = () => camMode() ? Math.min(WINDOWS[S.timing] + CAM_BONUS, clock.intervalMs - 240)
+  : Math.min(WINDOWS[S.timing], clock.intervalMs - 80);
+const evalDelay = () => effWindow() + (camMode() ? 200 : 40);
 
 function roleAt(i) {
   if (!S.playing || S.over) return { kind: 'idle' };
@@ -90,7 +92,7 @@ function onBeat(i, tp) {
         S.cycle = { cpu: { shape: pick(SHAPES), dir: pick(DIRS), foul: null }, presses: { throw: [], point: [] },
           throwBeat: tp + clock.intervalMs, pointBeat: tp + 3 * clock.intervalMs };
         $('cpuHand').textContent = '✊'; $('youHand').textContent = '✊'; badge(null);
-        call(t('ready'));
+        call(t('ready')); S.phase = 'throw';
         $('pads').className = 'pads phase-throw';
       } else { call('·'); $('pads').className = 'pads phase-point'; }
       break;
@@ -112,14 +114,18 @@ function onBeat(i, tp) {
 function judge(c, kind) {
   const beat = kind === 'throw' ? c.throwBeat : c.pointBeat, window = effWindow();
   if (!camMode()) return judgeTap(c.presses[kind], beat, { window, early: 0.6 * clock.intervalMs });
-  const labelled = frames.map(f => ({ t: f.t,
-    label: kind === 'throw' ? (f.shape === 'point' ? 'scissors' : f.shape) : f.dir }));   // one finger counts as scissors
-  return judgeFrames(labelled, beat, { window });
+  const labelled = frames.map(f => ({ t: f.t, label: kind === 'throw' ? f.shape : f.dir }));
+  const res = judgeFrames(labelled, beat, { window });
+  if (kind === 'point' && !res.value) {                     // no finger direction: read the hand flick
+    const flick = judgeMotion(frames, beat, { window });
+    if (flick.value) return flick;
+  }
+  return res;
 }
 
 function evalThrow(c) {
   if (!S.playing || c !== S.cycle) return;
-  c.throw = judge(c, 'throw'); S.throws++;
+  c.throw = judge(c, 'throw'); S.throws++; S.phase = 'point';
   $('youHand').textContent = c.throw.value ? EMOJI[c.throw.value] : '❔';
   badge(c.throw);
 }
@@ -140,7 +146,7 @@ function evalPoint(c) {
   S.cups[loser]++; renderCups();
   call(t(loser === 'you' ? 'youCup' : 'cpuCup'), loser === 'you' ? 'bad' : 'good');
   note(r.reason === 'foul' ? t('youFoul') : t(r.winner === 'a' ? 'youWinThrow' : 'cpuWinThrow'));
-  S.cycle = null; S.warm = NEXT_WARMUP; S.roundStart = c.pointIndex + 1 + RESULT_BEATS;
+  S.cycle = null; S.phase = 'throw'; S.warm = NEXT_WARMUP; S.roundStart = c.pointIndex + 1 + RESULT_BEATS;
   setDots(-1);
   if (S.cups[loser] >= CUPS_TO_LOSE) later(() => gameOver(loser), performance.now() + 1100);
 }
@@ -174,7 +180,9 @@ addEventListener('keydown', (e) => {
 function onFrame(f) {
   frames.push(f);
   if (frames.length > 120) frames.splice(0, frames.length - 120);
-  $('live').textContent = (f.shape && f.shape !== 'point' ? EMOJI[f.shape] : '') + (f.dir ? EMOJI[f.dir] : '');
+  // Show only what the referee is reading right now: the throw, or the direction.
+  const seen = S.phase === 'point' ? f.dir : f.shape;
+  $('live').textContent = seen ? EMOJI[seen] : '';
   const cv = $('overlay'), v = $('cam');
   if (cv.width !== v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight; }
   const g = cv.getContext('2d');

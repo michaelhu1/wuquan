@@ -32,7 +32,7 @@ The camera needs `https://` or `localhost`.
 | `js/rules.js` | Pure game rules: who wins a throw, how a cycle resolves, what each beat means |
 | `js/judge.js` | Timing referee: was a tap or a camera pose on the beat |
 | `js/beat.js` | Beat clock on the Web Audio clock |
-| `js/music.js` | Original club track synthesised live (no audio files) |
+| `js/music.js` | Original hard club track synthesised live (no audio files) |
 | `js/vision.js` | Webcam hand reading with MediaPipe HandLandmarker |
 | `js/main.js` | Game flow and UI |
 | `js/i18n.js` | English and Chinese text |

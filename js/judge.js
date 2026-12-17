@@ -19,24 +19,53 @@ export function judgeTap(presses, beat, { window, early, grace = 400 }) {
  * Camera input. frames: [{ t, label }] in time order, label null when nothing valid was seen.
  * The pose that counts is the one the hand has settled into just after the window closes.
  * Its onset is the moment the hand first showed that pose and kept it. Onset later than the
- * window is 'late'. No settled pose is 'missed'. A pose held from before the beat is fine.
+ * window is 'late'. A pose held from before the beat is fine. If nothing is settled at the end,
+ * the last pose seen around the beat counts. No pose at all is 'missed'.
  */
 export function judgeFrames(frames, beat, { window, settle = 100, lookback = 600 }) {
   const end = beat + window + settle;
   const fs = frames.filter(f => f.t >= beat - lookback && f.t <= end);
   const tail = fs.filter(f => f.t >= beat + window);
-  if (!tail.length) return { value: null, offset: null, foul: 'missed' };
   const counts = new Map();
   for (const f of tail) if (f.label) counts.set(f.label, (counts.get(f.label) || 0) + 1);
   let label = null, best = 0;
   for (const [l, n] of counts) if (n > best) { best = n; label = l; }
-  if (!label || best < Math.ceil(tail.length * 0.6)) return { value: null, offset: null, foul: 'missed' };
+  let from = fs.length - 1;
+  if (!label || best < tail.length / 2) {
+    // Nothing settled after the window (hand blurred or lost). Fall back to the last pose seen
+    // around the beat, so a gesture that was shown on time still counts.
+    label = null;
+    for (let i = fs.length - 1; i >= 0 && fs[i].t >= beat - 150; i--) if (fs[i].label) { label = fs[i].label; from = i; break; }
+    if (!label) return { value: null, offset: null, foul: 'missed' };
+  }
   // Walk back to find when this pose began, tolerating a single glitch frame.
   let onset = null, misses = 0;
-  for (let i = fs.length - 1; i >= 0; i--) {
+  for (let i = from; i >= 0; i--) {
     if (fs[i].label === label) { onset = fs[i].t; misses = 0; }
     else if (onset !== null && ++misses > 1) break;
   }
   const offset = onset - beat;
   return { value: label, offset, foul: offset > window ? 'late' : null };
+}
+
+/**
+ * Camera fallback for the point beat: the direction the hand flicked.
+ * frames: [{ t, palm: { x, y, size } | null }] with y growing downward. Looks from just before
+ * the beat to the end of the window and takes the largest excursion from where the hand rested,
+ * not the net movement, because a shake comes back to where it started.
+ */
+export function judgeMotion(frames, beat, { window, settle = 100, minMove = 0.35 }) {
+  const fs = frames.filter(f => f.palm && f.t >= beat - 200 && f.t <= beat + window + settle);
+  if (fs.length < 3) return { value: null, offset: null, foul: 'missed' };
+  const rest = fs[0].palm;
+  let best = null, far = 0;
+  for (const f of fs) {
+    const d = Math.hypot(f.palm.x - rest.x, f.palm.y - rest.y);
+    if (d > far) { far = d; best = f; }
+  }
+  if (far < minMove * rest.size) return { value: null, offset: null, foul: 'missed' };
+  const dx = best.palm.x - rest.x, dy = best.palm.y - rest.y;
+  const value = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy < 0 ? 'up' : 'down');
+  const offset = best.t - beat;
+  return { value, offset, foul: offset > window + settle ? 'late' : null };
 }

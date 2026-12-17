@@ -32,11 +32,28 @@ Beats are quarter notes.
 5. **Fouls (our design):** a throw or point that lands after the timing window, or not at all, costs that player a cup.
 6. First to 3 cups loses the match.
 
-Timing windows: Chill 300 ms, Fair 220 ms, Strict 150 ms after the beat. Early is fine, as in real play where you may already be holding your shape. Tempos: 92, 108 and 124 BPM.
+Timing windows: Chill 300 ms, Fair 220 ms, Strict 150 ms after the beat. Early is fine, as in real play where you may already be holding your shape. Tempos: 100, 116 and 130 BPM.
 
-In camera mode one extended finger on the throw beat counts as scissors (a tutorial maps sloppy hands the same way), and on the point beat any hand with the index finger out counts, read from the direction of the index finger as you see it on screen.
+### Camera mode
+
+- **Throw beat:** every visible hand is read as rock, paper or scissors and nothing else. No fingers out is rock, one or two is scissors, three or more is paper. One tutorial maps sloppy hands exactly this way, and it covers the one-finger and thumb-and-index scissors common in China.
+- **Point beat:** only directions are read. Tutorials show players pointing with whatever leads (index, thumb for up, pinky for right, a flick of the hand), so the direction is the average of every extended finger, or the thumb if only the thumb is out. With a closed fist, or fingers aimed at the lens, the referee reads which way the hand flicked.
+- Directions are as you see them on the mirrored screen. There are no dead zones: the nearest of the four directions wins.
+- The camera gets 80 ms of extra grace on top of the timing window, and a pose shown on the beat still counts if the hand blurs or drops out afterwards.
+
+## Hand shapes people use
+
+- **Scissors:** index and middle (standard everywhere), thumb and index ("gun", confirmed in Korea and parts of Japan), thumb, index and middle, and in 舞拳 any one or two fingers.
+- **Paper:** flat or spread, palm down, palm forward or edge-on like a handshake.
+- **Rock:** fist with the thumb wrapped, tucked or sticking up. A thumb alone never makes scissors.
+- One 舞拳 tutorial states the rule outright: 没有手指的是石头，两根手指及以下都是剪刀，三根及以上都是布.
 
 ## Sources
+
+- https://www.douyin.com/shipin/7366206823298517026
+- https://www.douyin.com/shipin/7318064689320773672
+- https://en.namu.wiki/w/%EA%B0%80%EC%9C%84%EB%B0%94%EC%9C%84%EB%B3%B4
+- https://dic.pixiv.net/a/%E7%94%B0%E8%88%8E%E3%83%81%E3%83%A7%E3%82%AD
 
 - https://www.douyin.com/shipin/7300375544007428122
 - https://www.douyin.com/shipin/7319545860885547023

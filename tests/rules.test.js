@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rpsWinner, resolveCycle, beatRole } from '../js/rules.js';
-import { judgeTap, judgeFrames } from '../js/judge.js';
+import { judgeTap, judgeFrames, judgeMotion } from '../js/judge.js';
 
 const mv = (shape, dir, foul = null) => ({ shape, dir, foul });
 
@@ -60,9 +60,24 @@ test('camera timing', () => {
   // settles too late
   r = judgeFrames(run(t => t < 1250 ? 'rock' : 'paper'), 1000, o);
   assert.equal(r.foul, 'late');
+  // shown on the beat, then the hand is lost: still counts
+  r = judgeFrames(run(t => (t > 980 && t < 1150) ? 'paper' : null), 1000, o);
+  assert.equal(r.value, 'paper'); assert.equal(r.foul, null);
   // nothing recognisable
   assert.equal(judgeFrames(run(() => null), 1000, o).foul, 'missed');
   // one glitch frame does not move the onset
   r = judgeFrames(run(t => (t > 1100 && t < 1140) ? null : (t < 1040 ? 'rock' : 'scissors')), 1000, o);
   assert.equal(r.value, 'scissors'); assert.equal(r.foul, null); assert.ok(r.offset < 100);
+});
+
+test('hand flick direction', () => {
+  const run = (fn) => Array.from({ length: 20 }, (_, i) => { const t = 800 + i * 33; return { t, palm: { ...fn(t), size: 0.2 } }; });
+  const o = { window: 200 };
+  // flick left and come back: still left
+  let r = judgeMotion(run(t => ({ x: t > 1000 && t < 1150 ? -0.15 : 0, y: 0 })), 1000, o);
+  assert.equal(r.value, 'left'); assert.equal(r.foul, null);
+  // move up (y grows downward)
+  assert.equal(judgeMotion(run(t => ({ x: 0, y: t > 1050 ? -0.2 : 0 })), 1000, o).value, 'up');
+  // a small bounce is not a direction
+  assert.equal(judgeMotion(run(t => ({ x: 0, y: t > 1050 ? 0.03 : 0 })), 1000, o).foul, 'missed');
 });
