@@ -14,6 +14,12 @@ import('./hand3d.js').then(m => { hands = m.createHands($('hands3d')); hands.set
 const word = (v) => (v ? t(v) : '');
 const show = {
   reset() { hands?.cpu.reset(); hands?.you.reset(); $('cpuMove').textContent = ''; $('youMove').textContent = ''; },
+  // Opening: four counts of a handshake swaying left and right, then four counts of up, down, left, right.
+  warm(role) {
+    if (role.half === 'hold') { const side = role.n % 2 ? 1 : -1; hands?.cpu.shake(side); hands?.you.shake(side); return; }
+    const dir = ['up', 'down', 'left', 'right'][(role.n - S.warm / 2) % 4];
+    for (const h of [hands?.cpu, hands?.you]) { h?.setShape('rock'); h?.point(dir); }
+  },
   cpuThrow(shape) { hands?.cpu.throwShape(shape); $('cpuMove').textContent = word(shape); },
   cpuPoint(dir) { hands?.cpu.point(dir); $('cpuMove').textContent = word(dir); },
   youThrow(shape) { if (shape) hands?.you.throwShape(shape); $('youMove').textContent = shape ? word(shape) : '?'; },
@@ -108,6 +114,7 @@ function onBeat(i, tp) {
   switch (role.kind) {
     case 'warm':
       if (role.n === 0) { show.reset(); note(''); badge(null); }
+      show.warm(role);
       setDots(role.n % 4);
       call(`${t(role.half)} ${(role.n % (S.warm / 2)) + 1}`);
       break;

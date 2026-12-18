@@ -25,7 +25,7 @@ Confirmed across several Chinese tutorials (Douyin and Bilibili, 2020 to 2024):
 
 Beats are quarter notes.
 
-1. **Beats 1 to 4:** shake (握手). **Beats 5 to 8:** free (空拍). No input.
+1. **Beats 1 to 4:** handshake (握手), swaying left, right, left, right. **Beats 5 to 8:** free (空拍), which the opponent plays as up, down, left, right. No input is judged.
 2. Then 4-beat cycles: **prep, 出 (throw), prep, 指 (point)**.
 3. After the point beat: if the throw was decisive and directions match, the throw's loser takes a cup and the round ends. Otherwise the next cycle starts on the next beat with no new warm-up.
 4. After a cup there are 4 beats of rest and a short 4-beat warm-up (shortened from 8 to keep matches quick).

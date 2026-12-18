@@ -14,6 +14,8 @@ const POSES = {
   rock:     { curl: [CLOSED, CLOSED, CLOSED, CLOSED], spread: [0, 0, 0, 0], thumb: [0.55, 0.9, 0.75, 0.7] },
   paper:    { curl: [OPEN, OPEN, OPEN, OPEN], spread: [-0.16, -0.05, 0.06, 0.2], thumb: [-0.85, 0.1, 0.1, 0.05] },
   scissors: { curl: [OPEN, OPEN, CLOSED, CLOSED], spread: [-0.2, 0.16, 0, 0], thumb: [0.55, 0.9, 0.75, 0.7] },
+  // Handshake grip: fingers together and half wrapped, thumb up.
+  shake:    { curl: [[0.5, 0.75, 0.4], [0.5, 0.75, 0.4], [0.55, 0.8, 0.4], [0.6, 0.8, 0.4]], spread: [0, 0, 0, 0], thumb: [-0.35, 0.25, 0.25, 0.15] },
 };
 const DIR = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
 
@@ -68,6 +70,7 @@ class Hand {
     this.body.position.y = 0.45;             // so the hand turns about the middle of the palm
     this.home = new THREE.Vector3(); this.offset = new THREE.Vector2(); this.target = new THREE.Vector2();
     this.kick = 0; this.punch = 0;
+    this.twist = new THREE.Vector2(); this.twistGoal = new THREE.Vector2();   // extra tilt (x) and roll (y)
     this.pose = copy(POSES.rock); this.goal = POSES.rock;
     this.apply();
   }
@@ -80,9 +83,14 @@ class Hand {
   /** Throw: punch toward the viewer and snap into the shape. */
   throwShape(shape) { this.setShape(shape); this.punch = 1; this.kick = 1; }
   /** Swing off in a direction and hold there. */
-  point(dir) { const d = DIR[dir]; if (d) this.target.set(d[0], d[1]); this.kick = 0.4; }
+  point(dir) { const d = DIR[dir]; if (d) this.target.set(d[0], d[1]); this.twistGoal.set(0, 0); this.kick = 0.4; }
+  /**
+   * Opening handshake: the hand reaches forward edge-on, thumb up, as if gripping the other
+   * player's hand, and sways to one side (-1 left, 1 right) on each count.
+   */
+  shake(side) { this.setShape('shake'); this.twistGoal.set(0.95, 1.25); this.target.set(side * 0.55, -0.15); this.kick = 0.7; }
   /** Back to the middle with a fist. */
-  reset() { this.target.set(0, 0); this.setShape('rock'); }
+  reset() { this.target.set(0, 0); this.twistGoal.set(0, 0); this.setShape('rock'); }
   apply() {
     this.fingers.forEach((f, i) => {
       f.joints.forEach((j, k) => { j.rotation.x = this.pose.curl[i][k]; });
@@ -108,7 +116,9 @@ class Hand {
       this.home.y + this.offset.y * reach.y - this.kick * 0.32,
       this.home.z + this.punch * 0.9);
     this.body.rotation.z = -this.offset.x * 0.55 * flip;   // lean into the swing
-    this.body.rotation.x = -this.offset.y * 0.35 + this.kick * 0.22;
+    this.twist.lerp(this.twistGoal, 1 - Math.exp(-dt * 12));
+    this.body.rotation.x = -this.offset.y * 0.35 + this.kick * 0.22 + this.twist.x;
+    this.body.rotation.y = this.twist.y;
   }
 }
 
