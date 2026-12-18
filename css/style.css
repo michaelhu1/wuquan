@@ -84,3 +84,4 @@ ol li{margin:3px 0}
 .seg select{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;font:inherit;width:100%;min-width:0}
 .seg select option{background:var(--panel);color:var(--ink)}
 .seg.off button{opacity:.4;pointer-events:none}
+.playing{color:var(--dim);font-size:13px;min-height:1.4em;opacity:.85}

@@ -23,7 +23,7 @@ Pick the built-in beat, a bundled track, or any song from your own device. Your 
 It is a static site with no build step.
 
 ```sh
-python3 -m http.server 8000   # then open http://localhost:8000
+npm start    # then open http://localhost:8000 (never caches, so a git pull shows on refresh)
 npm test                      # rules and timing tests (Node 20+)
 ```
 

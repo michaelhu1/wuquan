@@ -274,7 +274,12 @@ async function start(mode) {
   $('status').textContent = '';
   let song = null;
   try { song = await currentSong(); }
-  catch (err) { console.error(err); musicChoice = 'synth'; renderMusicSel(); }   // fall back to the built-in beat
+  catch (err) {                                           // say so instead of silently using the built-in beat
+    console.error(err);
+    $('status').textContent = t('songError');
+    $('playTap').disabled = $('playCam').disabled = false;
+    return;
+  }
   try {
     if (mode === 'cam') {
       $('status').textContent = t('loadingCam');
@@ -301,6 +306,9 @@ async function start(mode) {
   clock.start();
   // Beat 0 of the game is the song's first beat. The song keeps its own tempo; if that is too
   // fast or slow to play, the game counts every second beat or twice per beat instead.
+  const tr = tracks.find(x => x.id === musicChoice);
+  $('nowPlaying').textContent = '♪ ' + (!song ? t('builtIn') : tr ? `${tr.title} · ${tr.artist}` : ownSong.title)
+    + ` · ${Math.round(song ? song.bpm : TEMPOS[S.tempo])} BPM`;
   if (song) music.startTrack(song.buffer, clock.next, song.offset, 60 / song.bpm);
 }
 
