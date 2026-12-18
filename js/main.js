@@ -6,7 +6,19 @@ import { t, getLang, setLang } from './i18n.js';
 import { detectBeat, playableBpm } from './bpm.js';
 
 const $ = (id) => document.getElementById(id);
-const EMOJI = { rock: '✊', paper: '✋', scissors: '✌️', up: '👆', down: '👇', left: '👈', right: '👉' };
+// 3D hands (js/hand3d.js) load in the background so the menu appears at once. If WebGL is not
+// available the game still works: every move is also written out in words.
+let hands = null;
+import('./hand3d.js').then(m => { hands = m.createHands($('hands3d')); hands.setLayout(S.mode); })
+  .catch(err => console.warn('3D hands unavailable', err));
+const word = (v) => (v ? t(v) : '');
+const show = {
+  reset() { hands?.cpu.reset(); hands?.you.reset(); $('cpuMove').textContent = ''; $('youMove').textContent = ''; },
+  cpuThrow(shape) { hands?.cpu.throwShape(shape); $('cpuMove').textContent = word(shape); },
+  cpuPoint(dir) { hands?.cpu.point(dir); $('cpuMove').textContent = word(dir); },
+  youThrow(shape) { if (shape) hands?.you.throwShape(shape); $('youMove').textContent = shape ? word(shape) : '?'; },
+  youPoint(dir) { if (dir) hands?.you.point(dir); $('youMove').textContent = dir ? word(dir) : '?'; },
+};
 const TEMPOS = { slow: 100, normal: 116, fast: 130 };          // beats per minute
 const WINDOWS = { chill: 300, fair: 220, strict: 150 };       // ms after the beat that still counts
 const CUPS_TO_LOSE = 3;
@@ -46,7 +58,7 @@ function renderMusicSel() {
 function renderCups() {
   for (const [id, n] of [['cupsYou', S.cups.you], ['cupsCpu', S.cups.cpu]]) {
     $(id).replaceChildren(...Array.from({ length: CUPS_TO_LOSE }, (_, i) =>
-      Object.assign(document.createElement('span'), { textContent: '🥤', className: i < n ? '' : 'empty' })));
+      Object.assign(document.createElement('i'), { className: i < n ? 'full' : '' })));
     $(id).setAttribute('aria-label', `${n}/${CUPS_TO_LOSE}`);
   }
 }
@@ -62,7 +74,7 @@ function badge(res) {
   b.textContent = res.foul ? t(res.foul) : `${t('onTime')} ${res.offset >= 0 ? '+' : ''}${Math.round(Math.max(res.offset, -999))} ms`;
 }
 function bounce() {
-  for (const id of ['cpuHand', 'youHand']) { $(id).classList.add('bounce'); setTimeout(() => $(id).classList.remove('bounce'), 110); }
+  hands?.cpu.beat(); hands?.you.beat();
 }
 function setDots(k) { [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === k)); }
 function setSeg(id, value) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === value)); }
@@ -95,7 +107,7 @@ function onBeat(i, tp) {
   $('pads').className = 'pads';
   switch (role.kind) {
     case 'warm':
-      if (role.n === 0) { $('cpuHand').textContent = '✊'; $('youHand').textContent = '✊'; note(''); badge(null); }
+      if (role.n === 0) { show.reset(); note(''); badge(null); }
       setDots(role.n % 4);
       call(`${t(role.half)} ${(role.n % (S.warm / 2)) + 1}`);
       break;
@@ -104,20 +116,20 @@ function onBeat(i, tp) {
       if (role.k === 0) {
         S.cycle = { cpu: { shape: pick(SHAPES), dir: pick(DIRS), foul: null }, presses: { throw: [], point: [] },
           throwBeat: tp + clock.intervalMs, pointBeat: tp + 3 * clock.intervalMs };
-        $('cpuHand').textContent = '✊'; $('youHand').textContent = '✊'; badge(null);
+        show.reset(); badge(null);
         call(t('ready')); S.phase = 'throw';
         $('pads').className = 'pads phase-throw';
       } else { call('·'); $('pads').className = 'pads phase-point'; }
       break;
     case 'throw': {
       const c = S.cycle; c.throwBeat = tp;
-      setDots(1); $('cpuHand').textContent = EMOJI[c.cpu.shape]; call(t('throw'), 'hit'); note('');
+      setDots(1); show.cpuThrow(c.cpu.shape); call(t('throw'), 'hit'); note('');
       later(() => evalThrow(c), tp + evalDelay());
       break;
     }
     case 'point': {
       const c = S.cycle; c.pointBeat = tp; c.pointIndex = i;
-      setDots(3); $('cpuHand').textContent = EMOJI[c.cpu.dir]; call(t('point'), 'hit');
+      setDots(3); show.cpuPoint(c.cpu.dir); call(t('point'), 'hit');
       later(() => evalPoint(c), tp + evalDelay());
       break;
     }
@@ -144,14 +156,14 @@ function evalThrow(c) {
   c.restUntil = performance.now() - (camMode() ? 60 : 0);
   const recent = frames.filter(f => f.palm && f.t >= c.throwBeat - 100).map(f => f.palm);
   c.rest = recent.length ? recent[Math.floor(recent.length / 2)] : null;
-  $('youHand').textContent = c.throw.value ? EMOJI[c.throw.value] : '❔';
+  show.youThrow(c.throw.value);
   badge(c.throw);
 }
 
 function evalPoint(c) {
   if (!S.playing || c !== S.cycle) return;
   c.point = judge(c, 'point');
-  $('youHand').textContent = c.point.value ? EMOJI[c.point.value] : '❔';
+  show.youPoint(c.point.value); S.phase = 'done';
   badge(c.point.foul ? c.point : (c.throw.foul ? c.throw : c.point));
   const you = { shape: c.throw.value, dir: c.point.value, foul: c.throw.foul || c.point.foul };
   const r = resolveCycle(you, c.cpu);                       // a = you, b = CPU
@@ -173,7 +185,7 @@ function evalPoint(c) {
 function press(kind, value) {
   if (!S.playing || S.over || camMode()) return;
   if (S.cycle) S.cycle.presses[kind].push({ t: performance.now(), value });
-  $('youHand').textContent = EMOJI[value];
+  if (kind === 'throw') show.youThrow(value); else show.youPoint(value);
 }
 $('pads').addEventListener('pointerdown', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -205,7 +217,7 @@ function onFrame(f) {
     const dx = rest && f.palm ? f.palm.x - rest.x : 0, dy = rest && f.palm ? f.palm.y - rest.y : 0;
     seen = rest && Math.hypot(dx, dy) >= 0.5 * rest.size ? moveDirection(dx, dy) : f.dir;
   }
-  $('live').textContent = seen ? EMOJI[seen] : '';
+  if (S.phase !== 'done') $('youMove').textContent = word(seen);   // live reading until the beat is judged
   const cv = $('overlay'), v = $('cam');
   if (cv.width !== v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight; }
   const g = cv.getContext('2d');
@@ -321,7 +333,7 @@ Promise.all([isLocal ? readList('../music/local/tracks.json', 'local/') : [], re
 function resetMatch() {
   S.cups = { you: 0, cpu: 0 }; S.throws = 0; S.cycle = null; S.over = false; S.warm = FIRST_WARMUP;
   renderCups(); note(''); badge(null); call(''); setDots(-1);
-  $('cpuHand').textContent = '✊'; $('youHand').textContent = '✊';
+  show.reset();
 }
 
 async function start(mode) {
@@ -357,8 +369,9 @@ async function start(mode) {
   }
   $('playTap').disabled = $('playCam').disabled = false;
   S.mode = mode; frames = [];
-  $('youCard').classList.toggle('cam', mode === 'cam');
-  $('camWrap').hidden = mode !== 'cam';
+  $('stage').classList.toggle('cam', mode === 'cam');
+  $('cam').hidden = $('overlay').hidden = mode !== 'cam';
+  hands?.setLayout(mode);
   $('pads').hidden = mode === 'cam';
   $('camHint').hidden = mode !== 'cam';
   $('status').textContent = '';
@@ -381,7 +394,7 @@ function gameOver(loser) {
   S.over = true;
   const won = loser === 'cpu';
   $('overTitle').textContent = t(won ? 'winTitle' : 'loseTitle');
-  $('overCups').textContent = `${t('you')} ${'🥤'.repeat(S.cups.you) || '0'}  ·  ${t('cpu')} ${'🥤'.repeat(S.cups.cpu) || '0'}`;
+  $('overCups').textContent = `${t('you')} ${S.cups.you}  ·  ${t('cpu')} ${S.cups.cpu}`;
   $('overSummary').textContent = t('summary', S.cups.you, S.cups.cpu, S.throws);
   $('shareBtn').textContent = t('share');
   $('over').hidden = false;
@@ -399,6 +412,7 @@ function toMenu(message = '') {
   clock?.stop(); music?.stopTrack(); timers.forEach(clearTimeout); timers = [];
   vision?.stop(); vision = null;
   $('over').hidden = true; $('menu').hidden = false; $('quitBtn').hidden = true;
+  $('stage').classList.remove('cam'); $('cam').hidden = $('overlay').hidden = true; show.reset();
   $('status').textContent = message;
 }
 
@@ -419,13 +433,13 @@ $('againBtn').addEventListener('click', again);
 $('menuBtn').addEventListener('click', () => toMenu());
 $('quitBtn').addEventListener('click', () => toMenu());
 $('shareBtn').addEventListener('click', share);
-$('langBtn').addEventListener('click', () => { setLang(getLang() === 'zh' ? 'en' : 'zh'); applyText(); });
+$('langBtn').addEventListener('click', () => { setLang(getLang() === 'zh' ? 'en' : 'zh'); applyText(); renderMusicBtn(); });
 $('musicBtn').addEventListener('click', () => {
   S.musicOn = !S.musicOn; store('music', S.musicOn ? 'on' : 'off');
   music?.setMusicOn(S.musicOn); renderMusicBtn();
 });
 function renderMusicBtn() {
-  $('musicBtn').textContent = S.musicOn ? '🔊' : '🔇';
+  $('musicBtn').textContent = `♪ ${t(S.musicOn ? 'on' : 'off')}`;
   $('musicBtn').setAttribute('aria-pressed', S.musicOn);
   $('musicBtn').setAttribute('aria-label', t('music'));
 }
