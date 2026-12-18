@@ -6,6 +6,10 @@ The game can play three kinds of music:
 2. **Bundled tracks** listed in `tracks.json` in this folder.
 3. **Your own song**, picked from your device in the menu. It is decoded in your browser and never uploaded.
 
+## Private songs on your own machine
+
+A song you may not redistribute (anything commercial, even if you are not making money from the game) must not be committed here. Put it in `music/local/`, which git ignores, with its own `music/local/tracks.json` in the same format as below. It shows up first in the Music picker on your machine only.
+
 ## Adding a bundled track
 
 Only add music whose licence allows redistribution in an open-source project (CC0, CC BY, or written permission). Put the file here and add an entry to `tracks.json`:

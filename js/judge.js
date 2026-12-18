@@ -48,24 +48,42 @@ export function judgeFrames(frames, beat, { window, settle = 100, lookback = 600
   return { value: label, offset, foul: offset > window ? 'late' : null };
 }
 
+const median = (xs) => { const a = [...xs].sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
+
 /**
- * Camera fallback for the point beat: the direction the hand flicked.
- * frames: [{ t, palm: { x, y, size } | null }] with y growing downward. Looks from just before
- * the beat to the end of the window and takes the largest excursion from where the hand rested,
- * not the net movement, because a shake comes back to where it started.
+ * Camera referee for the point beat: the direction the hand moves after the throw.
+ * The hand shape does not matter; throw rock and move the fist left, and that is "left".
+ * frames: [{ t, palm: { x, y, size } | null }] with x growing to the right as the player sees it
+ * and y growing downward.
+ *   rest    where the hand sat between restFrom and moveFrom (the median, so bouncing to the
+ *           beat averages out)
+ *   move    the largest excursion from rest between moveFrom and the end of the window. Largest,
+ *           not final, because a flick or shake comes back to where it started.
+ * The move must be at least minMove hand-lengths. It counts from the moment it first crosses
+ * that distance; crossing later than the window is 'late', never crossing is 'missed'.
  */
-export function judgeMotion(frames, beat, { window, settle = 100, minMove = 0.35 }) {
-  const fs = frames.filter(f => f.palm && f.t >= beat - 200 && f.t <= beat + window + settle);
-  if (fs.length < 3) return { value: null, offset: null, foul: 'missed' };
-  const rest = fs[0].palm;
-  let best = null, far = 0;
-  for (const f of fs) {
+export function judgeMotion(frames, beat, { window, settle = 100, minMove = 0.5, restFrom = beat - 600, moveFrom = beat - 250 }) {
+  const end = beat + window + settle;
+  const withPalm = frames.filter(f => f.palm && f.t >= restFrom && f.t <= end);
+  const move = withPalm.filter(f => f.t >= moveFrom);
+  let restFrames = withPalm.filter(f => f.t < moveFrom);
+  if (!restFrames.length) restFrames = move.slice(0, 1);
+  if (move.length < 2) return { value: null, offset: null, foul: 'missed' };
+  const rest = { x: median(restFrames.map(f => f.palm.x)), y: median(restFrames.map(f => f.palm.y)),
+    size: median(restFrames.map(f => f.palm.size)) };
+  const need = minMove * rest.size;
+  let best = null, far = 0, crossed = null;
+  for (const f of move) {
     const d = Math.hypot(f.palm.x - rest.x, f.palm.y - rest.y);
     if (d > far) { far = d; best = f; }
+    if (crossed === null && d >= need) crossed = f.t;
   }
-  if (far < minMove * rest.size) return { value: null, offset: null, foul: 'missed' };
-  const dx = best.palm.x - rest.x, dy = best.palm.y - rest.y;
-  const value = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy < 0 ? 'up' : 'down');
-  const offset = best.t - beat;
-  return { value, offset, foul: offset > window + settle ? 'late' : null };
+  if (far < need) return { value: null, offset: null, foul: 'missed' };
+  const offset = crossed - beat;
+  return { value: moveDirection(best.palm.x - rest.x, best.palm.y - rest.y), offset, foul: offset > window ? 'late' : null, rest };
+}
+
+/** Nearest of the four directions for a screen-space move (y grows downward). */
+export function moveDirection(dx, dy) {
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy < 0 ? 'up' : 'down');
 }

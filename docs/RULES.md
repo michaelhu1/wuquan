@@ -37,7 +37,7 @@ Timing windows: Chill 300 ms, Fair 220 ms, Strict 150 ms after the beat. Early i
 ### Camera mode
 
 - **Throw beat:** every visible hand is read as rock, paper or scissors and nothing else. No fingers out is rock, one or two is scissors, three or more is paper. One tutorial maps sloppy hands exactly this way, and it covers the one-finger and thumb-and-index scissors common in China.
-- **Point beat:** only directions are read. Tutorials show players pointing with whatever leads (index, thumb for up, pinky for right, a flick of the hand), so the direction is the average of every extended finger, or the thumb if only the thumb is out. With a closed fist, or fingers aimed at the lens, the referee reads which way the hand flicked.
+- **Point beat:** the direction is where your hand moves after the throw, whatever its shape. Throw rock, move the fist left, and that is left. The move is measured from where the hand rested after the throw (so bouncing to the beat does not count), must be at least half a hand-length, and a flick that comes back still counts. If the hand does not move, the referee falls back to where the extended fingers point, or the thumb if only the thumb is out.
 - Directions are as you see them on the mirrored screen. There are no dead zones: the nearest of the four directions wins.
 - The camera gets 80 ms of extra grace on top of the timing window, and a pose shown on the beat still counts if the hand blurs or drops out afterwards.
 

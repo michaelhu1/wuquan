@@ -1,5 +1,5 @@
 import { SHAPES, DIRS, resolveCycle, beatRole } from './rules.js';
-import { judgeTap, judgeFrames, judgeMotion } from './judge.js';
+import { judgeTap, judgeFrames, judgeMotion, moveDirection } from './judge.js';
 import { BeatClock } from './beat.js';
 import { Music } from './music.js';
 import { t, getLang, setLang } from './i18n.js';
@@ -35,7 +35,7 @@ function applyText() {
 }
 function renderMusicSel() {
   const opt = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
-  const opts = [opt('synth', t('builtIn')), ...tracks.map(tr => opt(tr.id, `${tr.title} · ${tr.artist}`))];
+  const opts = [opt('synth', t('builtIn')), ...tracks.map(tr => opt(tr.id, [tr.title, tr.artist].filter(Boolean).join(' · ')))];
   if (ownSong) opts.push(opt('own', t('songReady', ownSong.title, Math.round(ownSong.bpm * 10) / 10)));
   opts.push(opt('pick', t('ownSong')));
   $('musicSel').replaceChildren(...opts);
@@ -126,18 +126,23 @@ function onBeat(i, tp) {
 function judge(c, kind) {
   const beat = kind === 'throw' ? c.throwBeat : c.pointBeat, window = effWindow();
   if (!camMode()) return judgeTap(c.presses[kind], beat, { window, early: 0.6 * clock.intervalMs });
-  const labelled = frames.map(f => ({ t: f.t, label: kind === 'throw' ? f.shape : f.dir }));
-  const res = judgeFrames(labelled, beat, { window });
-  if (kind === 'point' && !res.value) {                     // no finger direction: read the hand flick
-    const flick = judgeMotion(frames, beat, { window });
-    if (flick.value) return flick;
-  }
-  return res;
+  if (kind === 'throw')
+    return judgeFrames(frames.map(f => ({ t: f.t, label: f.shape })), beat, { window });
+  // Point beat: where the hand moved after the throw, whatever its shape. If the hand stayed
+  // put, fall back to where the fingers point.
+  const moved = judgeMotion(frames, beat, { window, restFrom: c.throwBeat - 100, moveFrom: c.restUntil });
+  if (moved.value) return moved;
+  const pointed = judgeFrames(frames.map(f => ({ t: f.t, label: f.dir })), beat, { window });
+  return pointed.value ? pointed : moved;
 }
 
 function evalThrow(c) {
   if (!S.playing || c !== S.cycle) return;
   c.throw = judge(c, 'throw'); S.throws++; S.phase = 'point';
+  // Where the hand rests right after the throw; the point is judged as movement away from here.
+  c.restUntil = performance.now() - (camMode() ? 60 : 0);
+  const recent = frames.filter(f => f.palm && f.t >= c.throwBeat - 100).map(f => f.palm);
+  c.rest = recent.length ? recent[Math.floor(recent.length / 2)] : null;
   $('youHand').textContent = c.throw.value ? EMOJI[c.throw.value] : '❔';
   badge(c.throw);
 }
@@ -193,7 +198,12 @@ function onFrame(f) {
   frames.push(f);
   if (frames.length > 120) frames.splice(0, frames.length - 120);
   // Show only what the referee is reading right now: the throw, or the direction.
-  const seen = S.phase === 'point' ? f.dir : f.shape;
+  let seen = f.shape;
+  if (S.phase === 'point') {                                // live arrow: movement first, then fingers
+    const rest = S.cycle?.rest;
+    const dx = rest && f.palm ? f.palm.x - rest.x : 0, dy = rest && f.palm ? f.palm.y - rest.y : 0;
+    seen = rest && Math.hypot(dx, dy) >= 0.5 * rest.size ? moveDirection(dx, dy) : f.dir;
+  }
   $('live').textContent = seen ? EMOJI[seen] : '';
   const cv = $('overlay'), v = $('cam');
   if (cv.width !== v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight; }
@@ -253,8 +263,11 @@ $('songFile').addEventListener('change', async () => {
   $('songFile').value = '';
   renderMusicSel();
 });
-fetch(new URL('../music/tracks.json', import.meta.url)).then(r => r.ok ? r.json() : []).then(list => {
-  tracks = Array.isArray(list) ? list : [];
+// music/local/ is git-ignored: songs you keep on your own machine and do not publish.
+const readList = (path, dir) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : [])
+  .then(list => (Array.isArray(list) ? list : []).map(tr => ({ ...tr, file: dir + tr.file }))).catch(() => []);
+Promise.all([readList('../music/local/tracks.json', 'local/'), readList('../music/tracks.json', '')]).then(([local, bundled]) => {
+  tracks = [...local, ...bundled];
   const saved = store('musicChoice');
   if (tracks.some(x => x.id === saved)) musicChoice = saved;
   else if (saved !== 'synth' && tracks.length) musicChoice = tracks[0].id;      // real music by default
@@ -307,7 +320,7 @@ async function start(mode) {
   // Beat 0 of the game is the song's first beat. The song keeps its own tempo; if that is too
   // fast or slow to play, the game counts every second beat or twice per beat instead.
   const tr = tracks.find(x => x.id === musicChoice);
-  $('nowPlaying').textContent = '♪ ' + (!song ? t('builtIn') : tr ? `${tr.title} · ${tr.artist}` : ownSong.title)
+  $('nowPlaying').textContent = '♪ ' + (!song ? t('builtIn') : tr ? [tr.title, tr.artist].filter(Boolean).join(' · ') : ownSong.title)
     + ` · ${Math.round(song ? song.bpm : TEMPOS[S.tempo])} BPM`;
   if (song) music.startTrack(song.buffer, clock.next, song.offset, 60 / song.bpm);
 }

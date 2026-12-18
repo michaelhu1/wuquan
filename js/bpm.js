@@ -20,13 +20,14 @@ function onsetEnvelope(samples, sampleRate, maxSeconds) {
 }
 
 /** Sum the envelope on a beat grid; returns the best score and phase (in hops) for this interval. */
-function combScore(env, interval, phaseStep) {
+function combScore(env, interval, phaseStep, sharp = false) {
   let best = -1, bestPhase = 0;
   for (let phase = 0; phase < interval; phase += phaseStep) {
     let s = 0, k = 0;
     for (let p = phase; p < env.length - 1; p += interval, k++) {
       const i = Math.round(p);
-      s += Math.max(env[i - 1] || 0, env[i], env[i + 1]);
+      if (sharp) { const j = Math.floor(p), f = p - j; s += env[j] * (1 - f) + env[j + 1] * f; }   // exact position
+      else s += Math.max(env[i - 1] || 0, env[i], env[i + 1]);
     }
     s /= Math.max(k, 1);
     if (s > best) { best = s; bestPhase = phase; }
@@ -48,15 +49,16 @@ export function detectBeat(samples, sampleRate, { minBpm = 85, maxBpm = 175, max
     if (r.score > best.score) best = { ...r, bpm };
   }
   const centre = best.bpm;
-  for (let bpm = centre - 0.6; bpm <= centre + 0.6; bpm += 0.01) {   // fine
-    const r = combScore(env, intervalOf(bpm), 1);
+  best = { score: -1, bpm: centre, phase: 0 };
+  for (let bpm = centre - 0.6; bpm <= centre + 0.6; bpm += 0.01) {   // fine: exact positions, so a wrong tempo smears
+    const r = combScore(env, intervalOf(bpm), 0.5, true);
     if (r.score > best.score) best = { ...r, bpm };
   }
   let bpm = Math.round(best.bpm * 100) / 100;
   // Produced tracks are almost always a whole number; snap when we are close and it scores as well.
   const whole = Math.round(bpm);
   if (Math.abs(bpm - whole) <= 0.12) {
-    const r = combScore(env, intervalOf(whole), 1);
+    const r = combScore(env, intervalOf(whole), 0.5, true);
     if (r.score >= best.score * 0.97) { bpm = whole; best = { ...r, bpm }; }
   }
   return { bpm, offset: best.phase / hopsPerSec };

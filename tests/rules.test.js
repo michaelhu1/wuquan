@@ -70,14 +70,21 @@ test('camera timing', () => {
   assert.equal(r.value, 'scissors'); assert.equal(r.foul, null); assert.ok(r.offset < 100);
 });
 
-test('hand flick direction', () => {
-  const run = (fn) => Array.from({ length: 20 }, (_, i) => { const t = 800 + i * 33; return { t, palm: { ...fn(t), size: 0.2 } }; });
-  const o = { window: 200 };
-  // flick left and come back: still left
-  let r = judgeMotion(run(t => ({ x: t > 1000 && t < 1150 ? -0.15 : 0, y: 0 })), 1000, o);
+test('hand movement direction', () => {
+  // frames every 33 ms from t=0; the throw was at 500 and the point beat is at 1000
+  const run = (fn) => Array.from({ length: 45 }, (_, i) => { const t = i * 33; return { t, palm: { ...fn(t), size: 0.2 } }; });
+  const o = { window: 200, restFrom: 400, moveFrom: 750 };
+  const bounce = (t) => 0.02 * Math.sin(t / 80);                       // small bob to the beat
+  // fist moves left on the beat and stays
+  let r = judgeMotion(run(t => ({ x: t > 980 ? -0.15 : 0, y: bounce(t) })), 1000, o);
   assert.equal(r.value, 'left'); assert.equal(r.foul, null);
-  // move up (y grows downward)
-  assert.equal(judgeMotion(run(t => ({ x: 0, y: t > 1050 ? -0.2 : 0 })), 1000, o).value, 'up');
-  // a small bounce is not a direction
-  assert.equal(judgeMotion(run(t => ({ x: 0, y: t > 1050 ? 0.03 : 0 })), 1000, o).foul, 'missed');
+  // flick right and come back: still right
+  r = judgeMotion(run(t => ({ x: t > 1000 && t < 1150 ? 0.15 : 0, y: 0 })), 1000, o);
+  assert.equal(r.value, 'right'); assert.equal(r.foul, null);
+  // move up (y grows downward), slightly early is fine
+  assert.equal(judgeMotion(run(t => ({ x: 0, y: t > 900 ? -0.2 : 0 })), 1000, o).value, 'up');
+  // bouncing alone is not a direction
+  assert.equal(judgeMotion(run(t => ({ x: 0, y: bounce(t) })), 1000, o).foul, 'missed');
+  // moving after the window is late
+  assert.equal(judgeMotion(run(t => ({ x: t > 1240 ? 0.2 : 0, y: 0 })), 1000, o).foul, 'late');
 });
