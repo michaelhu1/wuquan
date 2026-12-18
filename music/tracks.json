@@ -1,5 +1,14 @@
 [
   {
+    "id": "friday9-ii",
+    "title": "FRIDAY9 II",
+    "artist": "kkluv",
+    "licence": "Streamed 30 second preview from Apple, not stored in this repo",
+    "source": "https://music.apple.com/us/album/friday9-ii/1861867958?i=1861868231",
+    "apple": 1861868231,
+    "bpm": 140
+  },
+  {
     "id": "bouncer",
     "title": "Bouncer",
     "artist": "Of Far Different Nature",

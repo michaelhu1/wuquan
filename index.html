@@ -9,7 +9,7 @@
 <meta property="og:description" content="Rock paper scissors on the beat, then point. Play in your browser, no install.">
 <meta name="theme-color" content="#120b2e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✊</text></svg>">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <header>
@@ -31,7 +31,7 @@
       <div class="dots" id="dots"><span>·</span><span>出</span><span>·</span><span>指</span></div>
       <div class="call" id="call" aria-live="polite"></div>
       <div class="note" id="note"></div>
-      <div class="playing" id="nowPlaying"></div>
+      <div class="playing"><span id="nowPlaying"></span> <a id="nowLink" target="_blank" rel="noopener" hidden></a></div>
     </div>
     <div class="player" id="youCard">
       <div class="who"><span data-t="you"></span><span class="cups" id="cupsYou"></span></div>
@@ -74,6 +74,11 @@
         <select id="musicSel"></select>
         <input id="songFile" type="file" accept="audio/*" hidden>
       </div>
+      <form class="search" id="songSearch" hidden>
+        <input id="songQuery" type="search" autocomplete="off" enterkeyhint="search">
+        <button type="submit" data-t="searchGo"></button>
+      </form>
+      <div class="results" id="songResults" hidden></div>
     </div>
     <div class="cta">
       <button id="playTap" class="primary" data-t="playTap"></button>
@@ -100,6 +105,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

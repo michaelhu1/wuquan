@@ -85,3 +85,10 @@ ol li{margin:3px 0}
 .seg select option{background:var(--panel);color:var(--ink)}
 .seg.off button{opacity:.4;pointer-events:none}
 .playing{color:var(--dim);font-size:13px;min-height:1.4em;opacity:.85}
+.search{display:grid;grid-template-columns:1fr auto;gap:6px}
+.search input{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;font:inherit;min-width:0}
+.search button{background:var(--line);border-radius:10px;padding:0 14px;min-height:40px;font-weight:700}
+.results{display:grid;gap:4px;max-height:190px;overflow:auto}
+.results button{background:transparent;border:1px solid var(--line);border-radius:10px;padding:6px 10px;text-align:left;min-height:40px;font-size:14px}
+.results button:hover{background:var(--line)}
+.results p{margin:0;color:var(--dim);font-size:14px}

@@ -16,7 +16,7 @@ You play against the CPU, either with taps and keys (`1 2 3` or `J K L` to throw
 
 ## Music
 
-Pick the built-in beat, a bundled track, or any song from your own device. Your song is decoded in the browser, the game finds its tempo and locks the beat to it, and nothing is uploaded.
+Pick a bundled track, search for any song (a 30 second preview streamed from Apple and looped on the beat), use the built-in beat, or load any song from your own device. Your song is decoded in the browser, the game finds its tempo and locks the beat to it, and nothing is uploaded.
 
 ## Run it locally
 

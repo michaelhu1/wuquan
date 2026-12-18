@@ -37,7 +37,8 @@ function renderMusicSel() {
   const opt = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
   const opts = [opt('synth', t('builtIn')), ...tracks.map(tr => opt(tr.id, [tr.title, tr.artist].filter(Boolean).join(' · ')))];
   if (ownSong) opts.push(opt('own', t('songReady', ownSong.title, Math.round(ownSong.bpm * 10) / 10)));
-  opts.push(opt('pick', t('ownSong')));
+  opts.push(opt('search', t('searchSong')), opt('pick', t('ownSong')));
+  $('songQuery').placeholder = t('searchHint');
   $('musicSel').replaceChildren(...opts);
   $('musicSel').value = musicChoice;
   $('tempoSeg').classList.toggle('off', musicChoice !== 'synth');   // a song sets its own tempo
@@ -239,14 +240,51 @@ async function currentSong() {
   if (!tr) return null;
   if (!tr.song) {
     $('status').textContent = t('loadingMusic');
-    const data = await (await fetch(new URL('../music/' + tr.file, import.meta.url))).arrayBuffer();
-    tr.song = await loadSong(data, tr);
+    let url = new URL('../music/' + tr.file, import.meta.url);
+    if (tr.apple) {                                         // streamed: ask Apple for the current preview address
+      const info = (await (await fetch(`${APPLE}/lookup?id=${tr.apple}`)).json()).results[0];
+      url = info.previewUrl; tr.link = info.trackViewUrl;
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('music ' + res.status);
+    tr.song = await loadSong(await res.arrayBuffer(), tr);
   }
   return tr.song;
 }
+
+// Song search. Apple's public catalogue API gives a 30 second preview of almost any song, which
+// the game streams (never stores), finds the beat of, and loops on a bar line.
+const APPLE = 'https://itunes.apple.com';
+function addStreamed(tr) {
+  tracks = [tr, ...tracks.filter(x => x.id !== tr.id)];
+  musicChoice = tr.id; store('musicChoice', tr.id);
+  store('streamed', JSON.stringify({ id: tr.id, title: tr.title, artist: tr.artist, apple: tr.apple }));
+}
+$('songSearch').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = $('songQuery').value.trim(); if (!q) return;
+  const box = $('songResults'); box.hidden = false;
+  const say = (text) => box.replaceChildren(Object.assign(document.createElement('p'), { textContent: text }));
+  say(t('searching'));
+  try {
+    const data = await (await fetch(`${APPLE}/search?entity=song&limit=8&term=${encodeURIComponent(q)}`)).json();
+    const found = data.results.filter(r => r.previewUrl);
+    if (!found.length) return say(t('noResults'));
+    box.replaceChildren(...found.map(r => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: `${r.trackName} · ${r.artistName}` });
+      b.addEventListener('click', () => {
+        addStreamed({ id: 'apple-' + r.trackId, title: r.trackName, artist: r.artistName, apple: r.trackId });
+        $('songSearch').hidden = box.hidden = true; renderMusicSel();
+      });
+      return b;
+    }));
+  } catch (err) { console.error(err); say(t('searchError')); }
+});
 $('musicSel').addEventListener('change', () => {
   const v = $('musicSel').value;
+  $('songSearch').hidden = $('songResults').hidden = true;
   if (v === 'pick') { $('musicSel').value = musicChoice; $('songFile').click(); return; }
+  if (v === 'search') { $('musicSel').value = musicChoice; $('songSearch').hidden = false; $('songQuery').focus(); return; }
   musicChoice = v; store('musicChoice', v === 'own' ? 'synth' : v); renderMusicSel();
 });
 $('songFile').addEventListener('change', async () => {
@@ -265,9 +303,14 @@ $('songFile').addEventListener('change', async () => {
 });
 // music/local/ is git-ignored: songs you keep on your own machine and do not publish.
 const readList = (path, dir) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : [])
-  .then(list => (Array.isArray(list) ? list : []).map(tr => ({ ...tr, file: dir + tr.file }))).catch(() => []);
-Promise.all([readList('../music/local/tracks.json', 'local/'), readList('../music/tracks.json', '')]).then(([local, bundled]) => {
+  .then(list => (Array.isArray(list) ? list : []).map(tr => (tr.file ? { ...tr, file: dir + tr.file } : tr))).catch(() => []);
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+Promise.all([isLocal ? readList('../music/local/tracks.json', 'local/') : [], readList('../music/tracks.json', '')]).then(([local, bundled]) => {
   tracks = [...local, ...bundled];
+  try {
+    const last = JSON.parse(store('streamed') || 'null');
+    if (last?.apple && !tracks.some(x => x.id === last.id)) tracks.unshift(last);
+  } catch { /* ignore a corrupt saved pick */ }
   const saved = store('musicChoice');
   if (tracks.some(x => x.id === saved)) musicChoice = saved;
   else if (saved !== 'synth' && tracks.length) musicChoice = tracks[0].id;      // real music by default
@@ -286,8 +329,15 @@ async function start(mode) {
   $('playTap').disabled = $('playCam').disabled = true;
   $('status').textContent = '';
   let song = null;
-  try { song = await currentSong(); }
-  catch (err) {                                           // say so instead of silently using the built-in beat
+  try {
+    try { song = await currentSong(); }
+    catch (err) {                                         // a streamed song is unreachable: use a bundled one
+      const spare = tracks.find(x => x.file);
+      if (!tracks.find(x => x.id === musicChoice)?.apple || !spare) throw err;
+      console.warn(err); musicChoice = spare.id; renderMusicSel();
+      song = await currentSong();
+    }
+  } catch (err) {                                           // say so instead of silently using the built-in beat
     console.error(err);
     $('status').textContent = t('songError');
     $('playTap').disabled = $('playCam').disabled = false;
@@ -322,6 +372,7 @@ async function start(mode) {
   const tr = tracks.find(x => x.id === musicChoice);
   $('nowPlaying').textContent = '♪ ' + (!song ? t('builtIn') : tr ? [tr.title, tr.artist].filter(Boolean).join(' · ') : ownSong.title)
     + ` · ${Math.round(song ? song.bpm : TEMPOS[S.tempo])} BPM`;
+  $('nowLink').hidden = !tr?.link; $('nowLink').href = tr?.link || '#'; $('nowLink').textContent = t('onApple');
   if (song) music.startTrack(song.buffer, clock.next, song.offset, 60 / song.bpm);
 }
 
